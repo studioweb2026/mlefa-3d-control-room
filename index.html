@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLEFA Growth Control Room</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-2: #0a1028;
+      --panel: rgba(12, 19, 45, 0.68);
+      --panel-strong: rgba(13, 22, 52, 0.92);
+      --line: rgba(141, 184, 255, 0.22);
+      --line-hot: rgba(122, 92, 255, 0.58);
+      --text: #f4f8ff;
+      --muted: #9fb2d5;
+      --blue: #35d5ff;
+      --purple: #8b5cff;
+      --pink: #ff5fd2;
+      --green: #39f7a6;
+      --amber: #ffd166;
+      --red: #ff6685;
+      --shadow: 0 26px 80px rgba(0, 0, 0, 0.42);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(53, 213, 255, 0.22), transparent 28%),
+        radial-gradient(circle at 82% 16%, rgba(139, 92, 255, 0.28), transparent 32%),
+        linear-gradient(135deg, var(--bg), var(--bg-2) 58%, #110822);
+    }
+
+    button, input { font: inherit; }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      isolation: isolate;
+    }
+
+    #scene {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      cursor: grab;
+    }
+
+    #scene.dragging { cursor: grabbing; }
+
+    .hud {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) 1fr minmax(340px, 440px);
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+      padding: 22px;
+    }
+
+    .glass {
+      pointer-events: auto;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(12, 20, 49, 0.78), rgba(7, 12, 31, 0.62));
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px) saturate(130%);
+      border-radius: var(--radius);
+    }
+
+    .hero {
+      grid-column: 1 / 3;
+      padding: 22px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      right: -80px;
+      top: -120px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(53, 213, 255, 0.35), transparent 65%);
+      filter: blur(2px);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      color: #ccecff;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 18px var(--green);
+    }
+
+    h1 {
+      margin: 12px 0 10px;
+      max-width: 850px;
+      font-size: clamp(30px, 4.2vw, 66px);
+      line-height: 0.92;
+      letter-spacing: -0.07em;
+    }
+
+    .hero p {
+      max-width: 770px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .kpi-strip {
+      grid-column: 1 / 3;
+      align-self: start;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .kpi-card {
+      padding: 16px;
+      min-height: 100px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: auto -30% -58% 28%;
+      height: 90px;
+      background: linear-gradient(90deg, transparent, rgba(53, 213, 255, 0.28), rgba(139, 92, 255, 0.22), transparent);
+      transform: rotate(-8deg);
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .value {
+      display: block;
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+    }
+
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    .nav-panel {
+      grid-column: 1;
+      grid-row: 3;
+      padding: 16px;
+      align-self: end;
+    }
+
+    .nav-panel h2, .side-panel h2, .mini-panel h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #dceaff;
+    }
+
+    .zone-nav {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .zone-btn {
+      border: 1px solid rgba(141, 184, 255, 0.2);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.045);
+      border-radius: 14px;
+      padding: 10px 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+
+    .zone-btn:hover, .zone-btn.active {
+      transform: translateY(-2px);
+      border-color: var(--line-hot);
+      background: rgba(53, 213, 255, 0.1);
+      box-shadow: 0 0 26px rgba(53, 213, 255, 0.16);
+    }
+
+    .zone-btn strong { display: block; font-size: 13px; }
+    .zone-btn span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .side-panel {
+      grid-column: 3;
+      grid-row: 1 / 4;
+      padding: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .side-scroll {
+      overflow: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(53, 213, 255, 0.45) transparent;
+    }
+
+    .entity-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .entity-name {
+      margin: 0;
+      font-size: 34px;
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .vertical {
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .done { color: #b6ffe2; background: rgba(57, 247, 166, 0.12); border-color: rgba(57, 247, 166, 0.28); }
+    .progress { color: #ffe6a3; background: rgba(255, 209, 102, 0.12); border-color: rgba(255, 209, 102, 0.3); }
+    .missing { color: #ffc1cd; background: rgba(255, 102, 133, 0.12); border-color: rgba(255, 102, 133, 0.3); }
+    .audit { color: #dacdff; background: rgba(139, 92, 255, 0.14); border-color: rgba(139, 92, 255, 0.34); }
+    .active { color: #c9f4ff; background: rgba(53, 213, 255, 0.14); border-color: rgba(53, 213, 255, 0.34); }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat {
+      border: 1px solid rgba(141, 184, 255, 0.16);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+    }
+
+    .block {
+      border: 1px solid rgba(141, 184, 255, 0.16);
+      border-radius: 18px;
+      padding: 14px;
+      margin-top: 10px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .block h3 {
+      margin: 0 0 9px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #dceaff;
+    }
+
+    ul.clean {
+      display: grid;
+      gap: 8px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    ul.clean li {
+      position: relative;
+      padding-left: 16px;
+    }
+
+    ul.clean li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.62em;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 12px var(--blue);
+    }
+
+    .mini-panel {
+      grid-column: 2;
+      grid-row: 3;
+      align-self: end;
+      justify-self: center;
+      width: min(100%, 560px);
+      padding: 16px;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .step {
+      border: 1px solid rgba(141, 184, 255, 0.15);
+      border-radius: 16px;
+      padding: 10px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .step b { color: #fff; font-size: 12px; }
+    .step p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+
+    .hint {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      z-index: 3;
+      transform: translateX(-50%);
+      color: rgba(230, 241, 255, 0.72);
+      font-size: 12px;
+      pointer-events: none;
+      text-align: center;
+      text-shadow: 0 0 16px rgba(53, 213, 255, 0.55);
+    }
+
+    .mobile-list { display: none; }
+
+    @media (max-width: 1080px) {
+      body { overflow: auto; }
+      #app { min-height: 100vh; height: auto; }
+      #scene { height: 56vh; min-height: 390px; position: relative; display: block; }
+      .hud {
+        position: relative;
+        display: block;
+        padding: 14px;
+      }
+      .glass { margin-bottom: 14px; }
+      .hero, .kpi-strip, .nav-panel, .side-panel, .mini-panel { grid-column: auto; grid-row: auto; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .side-panel { max-height: none; }
+      .hint { display: none; }
+    }
+
+    @media (max-width: 680px) {
+      html, body { overflow: auto; }
+      #scene { display: none; }
+      .hud { padding: 10px; }
+      .hero { padding: 18px; }
+      h1 { font-size: 38px; }
+      .kpi-strip, .stat-grid, .pipeline, .zone-nav { grid-template-columns: 1fr; }
+      .side-panel { display: none; }
+      .mobile-list { display: grid; gap: 12px; padding: 10px; }
+      .mobile-card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <canvas id="scene" aria-label="Environnement 3D interactif MLEFA Growth Control Room"></canvas>
+
+    <section class="hud" aria-label="Interface de pilotage MLEFA">
+      <header class="glass hero">
+        <span class="eyebrow">MLEFA Growth & Acquisition</span>
+        <h1>MLEFA Growth Control Room</h1>
+        <p>Explorez la stratégie d’acquisition MLEFA par BU et verticale dans un centre de commande 3D : maturité, canaux actifs, priorités, KPI et feuille de route.</p>
+      </header>
+
+      <section id="kpiStrip" class="kpi-strip" aria-label="KPI globaux"></section>
+
+      <nav class="glass nav-panel" aria-label="Navigation des zones">
+        <h2>Zones BU</h2>
+        <div id="zoneNav" class="zone-nav"></div>
+      </nav>
+
+      <aside class="glass side-panel" aria-live="polite">
+        <h2>Dossier entité</h2>
+        <div id="entityPanel" class="side-scroll"></div>
+      </aside>
+
+      <section class="glass mini-panel" aria-label="Architecture stratégique">
+        <h2>Architecture d’acquisition</h2>
+        <div id="pipeline" class="pipeline"></div>
+      </section>
+    </section>
+
+    <p class="hint">Glisser pour orbiter • molette pour zoomer • survoler et cliquer une zone BU</p>
+    <section id="mobileList" class="mobile-list" aria-label="Fallback mobile"></section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.min.js"></script>
+  <script>
+    /*
+      MLEFA Growth Control Room
+      ------------------------------------------------------------
+      All editable business content lives in the DASHBOARD_DATA object.
+      Update labels, KPIs, BU metrics, priorities or roadmap here only;
+      the UI and 3D scene render automatically from this source of truth.
+    */
+    const DASHBOARD_DATA = {
+      global: {
+        title: "MLEFA Growth Control Room",
+        objective: "Transformer une génération de leads hétérogène en moteur structuré, mesurable et scalable.",
+        kpis: [
+          { label: "Objectif mensuel", value: "400 leads", sub: "100 leads qualifiés / mois / verticale" },
+          { label: "Verticales prioritaires", value: "4+", sub: "Santé, sécurité, management, habitat, tech" },
+          { label: "Socle stratégique", value: "4 piliers", sub: "Fondation, acquisition, conversion, pilotage" },
+          { label: "CA potentiel", value: "> 2M€", sub: "Incrémental annuel estimé" }
+        ],
+        pipeline: [
+          { title: "Fondation", text: "Positionnement, offre, site, tracking, CRM, formulaires, branding." },
+          { title: "Acquisition", text: "SEO, GEO, Google Ads, emailing, social, webinars, media distribution." },
+          { title: "Conversion", text: "Landing pages, CRO, qualification lead, retargeting, nurturing." },
+          { title: "Pilotage", text: "Looker Studio, dashboards, KPI, gouvernance, analytics." }
+        ],
+        commonKpis: {
+          acquisition: ["Impressions", "Clics", "CTR", "CPC / CPM", "Source / medium / campagne"],
+          conversion: ["Formulaires soumis", "Appels entrants", "Demandes rappel", "Taux conversion LP", "Abandons formulaire"],
+          business: ["Leads qualifiés", "Inscriptions validées", "CA généré", "CPL qualifié", "Coût par inscription"]
+        },
+        roadmap: [
+          "P1 — Uniformiser tracking GA4 / GTM / formulaires / appels / CRM pour toutes les entités.",
+          "P1 — Centraliser Brevo et créer les scénarios de relance pour SOFIS, Phosphoria, Forsim et Projexia.",
+          "P1 — Créer les landing pages prioritaires par offre pour SOFIS, Forsim, Projexia, EMHA et Innov8Learn.",
+          "P2 — Brancher RMR pour SEO, GEO, FAQ et schema, priorité EMHA et Phosphoria.",
+          "P2 — Lancer Ads après LP et tracking propre pour SOFIS, Projexia, Forsim et Innov8Learn.",
+          "P3 — Structurer webinars et lead magnets sur toutes les verticales."
+        ]
+      },
+      entities: [
+        {
+          id: "phosphoria",
+          name: "Phosphoria",
+          vertical: "Santé",
+          color: "#35d5ff",
+          maturity: "4/4",
+          maturityScore: 1,
+          status: "Google Ads + Emailing actifs",
+          statusType: "done",
+          offer: "Conseil & formation santé : management, performance, droit, soins.",
+          target: "CH, CHU, établissements privés, EHPAD, crèches, collectivités.",
+          acquisition: ["Google Ads actif", "Emailing actif", "Trafic : 61 % organic, 22 % direct, reste emailing / paid / cross-network"],
+          priority: "Fiabiliser tracking jusqu’à inscription validée + LP par intention forte.",
+          metrics: [
+            { label: "Dépense Ads avril 2026", value: "833,74 €" },
+            { label: "Conversions Ads", value: "35" },
+            { label: "CPL moyen", value: "23,82 €" },
+            { label: "Inscriptions validées", value: "19" }
+          ],
+          signals: [
+            "Paid : 31 conversions formulaire.",
+            "Emailing : 33 conversions formulaire.",
+            "Newsletter : 7 inscriptions ; demande rappel : 7 ; appels entrants : 6.",
+            "Search performe mieux sur intentions précises : codage médical, RAAC, conduite de projet.",
+            "PMax apporte 26,5 conversions à 23,02 €, qualité réelle à contrôler.",
+            "Brevo affiche 0 conversion alors que les formulaires existent côté site."
+          ],
+          actions: ["Relier source, formulaire, CRM Dendreo et inscription validée.", "Déployer LP par intention forte.", "Contrôler la qualité PMax via inscriptions."],
+          campaigns: [
+            "PMax | Formations | Leads : 29 214 impressions, 9 724 interactions, 609,91 €, 26,5 conversions.",
+            "Gen-performance-hôpital : 507 impressions, 81 clics, 76,40 €, 5,5 conversions, meilleur signal Search.",
+            "Gen-Management-Orga-hospitalière : 1 154 impressions, 78 clics, 102,55 €, 1 conversion, à restructurer.",
+            "Gen-organisation-soins : 334 impressions, 34 clics, 44,89 €, 2 conversions, à renforcer sur RAAC."
+          ]
+        },
+        {
+          id: "forsim",
+          name: "Forsim",
+          vertical: "Santé",
+          color: "#39f7a6",
+          maturity: "4/5",
+          maturityScore: 0.8,
+          status: "Emailing actif",
+          statusType: "done",
+          offer: "Conseil & formation santé spécialisé urgences médicales.",
+          target: "Professionnels de santé, EHPAD, AAD, collectivités.",
+          acquisition: ["Emailing actif", "Campagnes avril : EHPAD, AAD, mairies, PHTLS ambulanciers"],
+          priority: "Créer LP par segment + relances post-clic + attribution source à inscription.",
+          metrics: [
+            { label: "Résultat réel", value: "2 signés" },
+            { label: "Régions", value: "Bretagne + PDL" },
+            { label: "Maturité", value: "4/5" },
+            { label: "LP segment", value: "À créer" }
+          ],
+          signals: ["Meilleurs signaux : AAD 56/29, AAD 35/22, Mairies PDLL.", "Les bases activées montrent des signaux exploitables.", "Conversions à suivre hors Brevo avec UTMs et rapprochement CRM."],
+          actions: ["Créer LP par segment.", "Nurturing post-clic.", "Mesurer source vers inscription."],
+          campaigns: ["EHPAD", "AAD", "Mairies", "PHTLS ambulanciers"]
+        },
+        {
+          id: "sofis",
+          name: "SOFIS",
+          vertical: "Management & sécurité au travail",
+          color: "#ffd166",
+          maturity: "2/5",
+          maturityScore: 0.4,
+          status: "Emailing en migration",
+          statusType: "progress",
+          offer: "Formations réglementaires obligatoires, SST, EPI, prévention.",
+          target: "Entreprises multi-sectorielles + OF / formateurs indépendants.",
+          acquisition: ["Emailing en migration", "Fondation en cours", "Ads absent"],
+          priority: "Finaliser Brevo + tracking + LP offre prioritaire.",
+          metrics: [
+            { label: "Maturité", value: "2/5" },
+            { label: "Fondation", value: "En cours" },
+            { label: "Ads", value: "Absent" },
+            { label: "Brevo", value: "À finaliser" }
+          ],
+          signals: ["Besoin de standardiser le socle avant activation paid.", "Potentiel important sur offres réglementaires intentionnistes."],
+          actions: ["Finaliser Brevo.", "Brancher GA4 / GTM / formulaires.", "Créer LP offre prioritaire avant Ads."],
+          campaigns: ["Aucune campagne paid à lancer avant LP + tracking propre."]
+        },
+        {
+          id: "projexia",
+          name: "Projexia",
+          vertical: "Management",
+          color: "#8b5cff",
+          maturity: "1/5",
+          maturityScore: 0.2,
+          status: "Emailing actif",
+          statusType: "done",
+          offer: "Management, conseil organisation, capital humain.",
+          target: "Entreprises de plus de 50 salariés.",
+          acquisition: ["Emailing actif", "Site en cours", "Dépendance appels d’offres"],
+          priority: "Réduire dépendance appels d’offres via LP, SEO, Ads et nurturing.",
+          metrics: [
+            { label: "Maturité", value: "1/5" },
+            { label: "Cible", value: ">50 salariés" },
+            { label: "Emailing", value: "Actif" },
+            { label: "Site", value: "En cours" }
+          ],
+          signals: ["Positionnement management / organisation à traduire en offres captables.", "La dépendance aux appels d’offres limite la scalabilité acquisition."],
+          actions: ["Structurer LP offres.", "Construire SEO + Ads intention.", "Mettre en place nurturing B2B."],
+          campaigns: ["Scénarios emailing à centraliser dans Brevo."]
+        },
+        {
+          id: "emha",
+          name: "EMHA",
+          vertical: "Habitat & rénovation énergétique",
+          color: "#ff5fd2",
+          maturity: "3/5",
+          maturityScore: 0.6,
+          status: "Ads via prestataire",
+          statusType: "progress",
+          offer: "Titres certifiants + formations continues habitat / rénovation.",
+          target: "B2C reconversion + pros bâtiment, GSB, bailleurs sociaux.",
+          acquisition: ["Ads via prestataire", "RMR en discussion", "Besoin d’accès tracking"],
+          priority: "Obtenir fichier KPI live + cadrer API RMR + accès tracking.",
+          metrics: [
+            { label: "Maturité", value: "3/5" },
+            { label: "Ads", value: "Externe" },
+            { label: "RMR", value: "Discussion" },
+            { label: "Tracking", value: "À ouvrir" }
+          ],
+          signals: ["Potentiel contenu SEO / GEO élevé sur rénovation énergétique.", "Besoin de visibilité live sur performance prestataire."],
+          actions: ["Obtenir fichier KPI live.", "Cadrer API RMR.", "Récupérer accès tracking et attribution."],
+          campaigns: ["Campagnes prestataire à auditer via fichier KPI live."]
+        },
+        {
+          id: "innov8learn",
+          name: "Innov8Learn",
+          vertical: "Digital & Tech",
+          color: "#7df9ff",
+          maturity: "1/5",
+          maturityScore: 0.2,
+          status: "Site presque prêt",
+          statusType: "progress",
+          offer: "IA, cybersécurité, crypto.",
+          target: "Entreprises, focus 50 à 500 salariés.",
+          acquisition: ["Site quasi fini", "Ads absent", "LP IA / cyber à créer"],
+          priority: "Pointer NDD + mentions légales + tracking + LP IA / cyber.",
+          metrics: [
+            { label: "Maturité", value: "1/5" },
+            { label: "Focus cible", value: "50–500" },
+            { label: "Site", value: "Quasi fini" },
+            { label: "Ads", value: "Absent" }
+          ],
+          signals: ["Verticale émergente avec forte intensité concurrentielle.", "Le socle légal, tracking et LP doit précéder l’acquisition."],
+          actions: ["Pointer le nom de domaine.", "Finaliser mentions légales.", "Créer LP IA et cybersécurité.", "Installer tracking."],
+          campaigns: ["Ads à lancer seulement après LP + tracking propre."]
+        },
+        {
+          id: "eduformaction",
+          name: "Eduform’action",
+          vertical: "Espaces à louer",
+          color: "#ff8a4c",
+          maturity: "Partiel",
+          maturityScore: 0.5,
+          status: "Search actif",
+          statusType: "done",
+          offer: "Location salles de réunion et formation en IDF.",
+          target: "B2B, équipes, journée, réunion ou formation professionnelle.",
+          acquisition: ["Search actif", "Qualité lead à corriger", "Exclusions coworking à maintenir"],
+          priority: "Corriger qualité lead : exclure individuel / coworking + renforcer qualification LP.",
+          metrics: [
+            { label: "Impressions", value: "1 588" },
+            { label: "Clics", value: "151" },
+            { label: "Dépense", value: "386,70 €" },
+            { label: "Conversions pending", value: "9" }
+          ],
+          signals: ["CTR Search IDF : 9,51 % ; CPC moyen : 2,56 € ; CPA brut : 42,97 €.", "Environ 80 % des leads sont hors sujet.", "AG2 Salle formation : CTR 26,59 %, intention plus qualifiée à exploiter.", "AG1 Salle réunion : volume majoritaire mais risque individuel / coworking."],
+          actions: ["Exclure coworking, co working, workspace, work space, open space, coworking space.", "Qualifier formulaire : entreprise, participants, durée, date, besoin, budget, type d’événement.", "Clarifier positionnement B2B, équipe, journée, salle équipée, formation, réunion professionnelle, IDF."],
+          campaigns: ["AG1 | Salle réunion : 80 clics, 1 321 impressions, 194,74 €, 5 conversions.", "AG2 | Salle formation : 71 clics, 267 impressions, 191,96 €, 4 conversions."]
+        }
+      ]
+    };
+
+    const state = {
+      selected: DASHBOARD_DATA.entities[0].id,
+      hovered: null,
+      zoneMeshes: [],
+      labelSprites: [],
+      cameraTarget: { radius: 15, theta: -0.55, phi: 1.08 },
+      pointer: new THREE.Vector2(),
+      raycaster: new THREE.Raycaster(),
+      isDragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    const canvas = document.getElementById("scene");
+    const panel = document.getElementById("entityPanel");
+    const nav = document.getElementById("zoneNav");
+    const kpiStrip = document.getElementById("kpiStrip");
+    const pipelineEl = document.getElementById("pipeline");
+    const mobileList = document.getElementById("mobileList");
+
+    let scene, camera, renderer, centerCore, particleSystem;
+
+    function pillClass(type) {
+      return ["done", "progress", "missing", "audit", "active"].includes(type) ? type : "active";
+    }
+
+    function renderStaticHud() {
+      kpiStrip.innerHTML = DASHBOARD_DATA.global.kpis.map(kpi => `
+        <article class="glass kpi-card">
+          <span class="label">${kpi.label}</span>
+          <strong class="value">${kpi.value}</strong>
+          <div class="sub">${kpi.sub}</div>
+        </article>
+      `).join("");
+
+      pipelineEl.innerHTML = DASHBOARD_DATA.global.pipeline.map((step, index) => `
+        <article class="step">
+          <b>0${index + 1}. ${step.title}</b>
+          <p>${step.text}</p>
+        </article>
+      `).join("");
+
+      nav.innerHTML = DASHBOARD_DATA.entities.map(entity => `
+        <button class="zone-btn" type="button" data-id="${entity.id}">
+          <strong>${entity.name}</strong>
+          <span>${entity.vertical} • maturité ${entity.maturity}</span>
+        </button>
+      `).join("");
+
+      mobileList.innerHTML = DASHBOARD_DATA.entities.map(entity => `
+        <article class="glass mobile-card">
+          <div class="vertical">${entity.vertical}</div>
+          <h2 class="entity-name">${entity.name}</h2>
+          <span class="pill ${pillClass(entity.statusType)}">${entity.status}</span>
+          <p class="sub"><b>Offre :</b> ${entity.offer}</p>
+          <p class="sub"><b>Cible :</b> ${entity.target}</p>
+          <p class="sub"><b>Priorité :</b> ${entity.priority}</p>
+        </article>
+      `).join("");
+
+      nav.querySelectorAll(".zone-btn").forEach(button => {
+        button.addEventListener("click", () => selectEntity(button.dataset.id, true));
+      });
+    }
+
+    function renderPanel(entity) {
+      panel.innerHTML = `
+        <div class="entity-head">
+          <div>
+            <div class="vertical">${entity.vertical}</div>
+            <h2 class="entity-name">${entity.name}</h2>
+          </div>
+          <span class="pill ${pillClass(entity.statusType)}">${entity.status}</span>
+        </div>
+        <div class="stat-grid">
+          ${entity.metrics.map(metric => `
+            <div class="stat">
+              <span class="label">${metric.label}</span>
+              <strong>${metric.value}</strong>
+            </div>
+          `).join("")}
+        </div>
+        <div class="block">
+          <h3>Offre & cible</h3>
+          <ul class="clean">
+            <li><b>Offre :</b> ${entity.offer}</li>
+            <li><b>Cible :</b> ${entity.target}</li>
+            <li><b>Maturité :</b> ${entity.maturity}</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h3>Acquisition active</h3>
+          <ul class="clean">${entity.acquisition.map(item => `<li>${item}</li>`).join("")}</ul>
+        </div>
+        <div class="block">
+          <h3>Lecture performance</h3>
+          <ul class="clean">${entity.signals.map(item => `<li>${item}</li>`).join("")}</ul>
+        </div>
+        <div class="block">
+          <h3>Priorité immédiate</h3>
+          <ul class="clean"><li>${entity.priority}</li>${entity.actions.map(item => `<li>${item}</li>`).join("")}</ul>
+        </div>
+        <div class="block">
+          <h3>Campagnes / notes</h3>
+          <ul class="clean">${entity.campaigns.map(item => `<li>${item}</li>`).join("")}</ul>
+        </div>
+        <div class="block">
+          <h3>KPI communs à intégrer</h3>
+          <ul class="clean">
+            <li><b>Acquisition :</b> ${DASHBOARD_DATA.global.commonKpis.acquisition.join(", ")}.</li>
+            <li><b>Conversion :</b> ${DASHBOARD_DATA.global.commonKpis.conversion.join(", ")}.</li>
+            <li><b>Qualité business :</b> ${DASHBOARD_DATA.global.commonKpis.business.join(", ")}.</li>
+          </ul>
+        </div>
+      `;
+
+      nav.querySelectorAll(".zone-btn").forEach(button => {
+        button.classList.toggle("active", button.dataset.id === entity.id);
+      });
+    }
+
+    function createTextSprite(text, color) {
+      const labelCanvas = document.createElement("canvas");
+      const context = labelCanvas.getContext("2d");
+      labelCanvas.width = 512;
+      labelCanvas.height = 160;
+      context.clearRect(0, 0, labelCanvas.width, labelCanvas.height);
+      context.font = "800 46px Inter, Arial, sans-serif";
+      context.textAlign = "center";
+      context.fillStyle = "rgba(4, 8, 24, 0.72)";
+      context.strokeStyle = color;
+      context.lineWidth = 3;
+      roundRect(context, 24, 28, 464, 88, 28);
+      context.fill();
+      context.stroke();
+      context.fillStyle = "#f4f8ff";
+      context.shadowColor = color;
+      context.shadowBlur = 18;
+      context.fillText(text, 256, 86);
+      const texture = new THREE.CanvasTexture(labelCanvas);
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(3.7, 1.15, 1);
+      return sprite;
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function initScene() {
+      if (!window.THREE) return;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x050816, 0.055);
+
+      camera = new THREE.PerspectiveCamera(48, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+      updateCamera();
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      scene.add(new THREE.AmbientLight(0x6b8dff, 0.8));
+      const keyLight = new THREE.PointLight(0x35d5ff, 120, 30);
+      keyLight.position.set(-5, 7, 5);
+      scene.add(keyLight);
+      const rimLight = new THREE.PointLight(0x8b5cff, 100, 28);
+      rimLight.position.set(5, 5, -6);
+      scene.add(rimLight);
+
+      createCommandCenter();
+      createZones();
+      createParticles();
+      bindSceneEvents();
+      resize();
+      animate();
+    }
+
+    function createCommandCenter() {
+      const floor = new THREE.Mesh(
+        new THREE.CylinderGeometry(8.2, 9.2, 0.22, 128),
+        new THREE.MeshStandardMaterial({ color: 0x0b1230, metalness: 0.45, roughness: 0.38, transparent: true, opacity: 0.86 })
+      );
+      floor.position.y = -0.22;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(18, 36, 0x35d5ff, 0x263a74);
+      grid.position.y = -0.08;
+      grid.material.transparent = true;
+      grid.material.opacity = 0.32;
+      scene.add(grid);
+
+      const rings = [2.1, 4.3, 6.5, 8.4];
+      rings.forEach((radius, index) => {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.012 + index * 0.004, 12, 180),
+          new THREE.MeshBasicMaterial({ color: index % 2 ? 0x8b5cff : 0x35d5ff, transparent: true, opacity: 0.55 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.02 + index * 0.02;
+        scene.add(ring);
+      });
+
+      centerCore = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.1, 2),
+        new THREE.MeshStandardMaterial({ color: 0x182455, emissive: 0x112f66, metalness: 0.5, roughness: 0.2, transparent: true, opacity: 0.88 })
+      );
+      centerCore.position.y = 1.35;
+      scene.add(centerCore);
+
+      const coreGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(1.45, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0x35d5ff, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending })
+      );
+      coreGlow.position.copy(centerCore.position);
+      scene.add(coreGlow);
+    }
+
+    function createZones() {
+      const radius = 6.15;
+      DASHBOARD_DATA.entities.forEach((entity, index) => {
+        const angle = (index / DASHBOARD_DATA.entities.length) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const color = new THREE.Color(entity.color);
+        const height = 0.9 + entity.maturityScore * 1.9;
+
+        const group = new THREE.Group();
+        group.position.set(x, 0, z);
+        group.lookAt(0, 0, 0);
+        group.userData.entityId = entity.id;
+
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.72, 0.88, height, 6, 1),
+          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.18, metalness: 0.35, roughness: 0.28, transparent: true, opacity: 0.82 })
+        );
+        base.position.y = height / 2;
+        base.userData.entityId = entity.id;
+        group.add(base);
+
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(1.1, 0.035, 12, 64),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 })
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = height + 0.16;
+        halo.userData.entityId = entity.id;
+        group.add(halo);
+
+        const beacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 24, 24),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 })
+        );
+        beacon.position.y = height + 0.35;
+        beacon.userData.entityId = entity.id;
+        group.add(beacon);
+
+        const label = createTextSprite(entity.name, entity.color);
+        label.position.set(0, height + 1.05, 0);
+        group.add(label);
+        state.labelSprites.push(label);
+
+        scene.add(group);
+        state.zoneMeshes.push(base, halo, beacon);
+        entity._position = new THREE.Vector3(x, height + 1.5, z);
+        entity._group = group;
+      });
+    }
+
+    function createParticles() {
+      const count = 650;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const radius = 5 + Math.random() * 18;
+        const angle = Math.random() * Math.PI * 2;
+        positions[i * 3] = Math.cos(angle) * radius;
+        positions[i * 3 + 1] = -0.2 + Math.random() * 8;
+        positions[i * 3 + 2] = Math.sin(angle) * radius;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      particleSystem = new THREE.Points(
+        geometry,
+        new THREE.PointsMaterial({ color: 0x9fdcff, size: 0.035, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+      );
+      scene.add(particleSystem);
+    }
+
+    function bindSceneEvents() {
+      canvas.addEventListener("pointerdown", event => {
+        state.isDragging = true;
+        state.lastX = event.clientX;
+        state.lastY = event.clientY;
+        canvas.classList.add("dragging");
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isDragging = false;
+        canvas.classList.remove("dragging");
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        updatePointer(event);
+        if (!state.isDragging) return;
+        const dx = event.clientX - state.lastX;
+        const dy = event.clientY - state.lastY;
+        state.cameraTarget.theta -= dx * 0.006;
+        state.cameraTarget.phi = Math.max(0.45, Math.min(1.34, state.cameraTarget.phi + dy * 0.004));
+        state.lastX = event.clientX;
+        state.lastY = event.clientY;
+        updateCamera();
+      });
+
+      canvas.addEventListener("wheel", event => {
+        event.preventDefault();
+        state.cameraTarget.radius = Math.max(8, Math.min(24, state.cameraTarget.radius + event.deltaY * 0.012));
+        updateCamera();
+      }, { passive: false });
+
+      canvas.addEventListener("click", event => {
+        updatePointer(event);
+        const hit = pickZone();
+        if (hit) selectEntity(hit.userData.entityId, false);
+      });
+
+      window.addEventListener("resize", resize);
+    }
+
+    function updatePointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      state.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      state.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function pickZone() {
+      state.raycaster.setFromCamera(state.pointer, camera);
+      const hits = state.raycaster.intersectObjects(state.zoneMeshes, false);
+      return hits.length ? hits[0].object : null;
+    }
+
+    function updateCamera() {
+      if (!camera) return;
+      const { radius, theta, phi } = state.cameraTarget;
+      camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+      camera.position.y = radius * Math.cos(phi) + 2.3;
+      camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+      camera.lookAt(0, 1.1, 0);
+    }
+
+    function selectEntity(id, focusCamera) {
+      state.selected = id;
+      const entity = DASHBOARD_DATA.entities.find(item => item.id === id);
+      if (!entity) return;
+      renderPanel(entity);
+
+      if (focusCamera && entity._position) {
+        const angle = Math.atan2(entity._position.x, entity._position.z);
+        state.cameraTarget.theta = angle - 0.18;
+        state.cameraTarget.radius = 12.5;
+        state.cameraTarget.phi = 1.04;
+        updateCamera();
+      }
+    }
+
+    function resize() {
+      if (!renderer || !camera) return;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    }
+
+    function animate(time = 0) {
+      requestAnimationFrame(animate);
+      if (!renderer) return;
+
+      const hit = pickZone();
+      state.hovered = hit ? hit.userData.entityId : null;
+      canvas.style.cursor = state.isDragging ? "grabbing" : (state.hovered ? "pointer" : "grab");
+
+      if (centerCore) {
+        centerCore.rotation.x += 0.003;
+        centerCore.rotation.y += 0.005;
+      }
+      if (particleSystem) {
+        particleSystem.rotation.y += 0.0007;
+      }
+
+      DASHBOARD_DATA.entities.forEach((entity, index) => {
+        const isSelected = entity.id === state.selected;
+        const isHovered = entity.id === state.hovered;
+        const pulse = 1 + Math.sin(time * 0.003 + index) * 0.035;
+        if (entity._group) {
+          entity._group.scale.lerp(new THREE.Vector3(isSelected || isHovered ? 1.16 : pulse, isSelected || isHovered ? 1.16 : pulse, isSelected || isHovered ? 1.16 : pulse), 0.08);
+          entity._group.children.forEach(child => {
+            if (child.material && "opacity" in child.material) {
+              child.material.opacity = isSelected || isHovered ? 1 : child.type === "Sprite" ? 0.92 : 0.78;
+            }
+          });
+        }
+      });
+
+      state.labelSprites.forEach(sprite => sprite.lookAt(camera.position));
+      renderer.render(scene, camera);
+    }
+
+    renderStaticHud();
+    renderPanel(DASHBOARD_DATA.entities[0]);
+    initScene();
+  </script>
+</body>
+</html>
