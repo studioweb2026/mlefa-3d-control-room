@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLEFA Growth Control Room</title>
+  <style>
+    :root {
+      --bg: #050714;
+      --bg-soft: #080d20;
+      --panel: rgba(12, 18, 42, 0.76);
+      --panel-strong: rgba(15, 23, 52, 0.94);
+      --card: rgba(255, 255, 255, 0.065);
+      --card-strong: rgba(255, 255, 255, 0.105);
+      --line: rgba(160, 190, 255, 0.18);
+      --line-hot: rgba(84, 214, 255, 0.56);
+      --text: #f5f8ff;
+      --muted: #a4b3d3;
+      --blue: #41d7ff;
+      --purple: #9b6dff;
+      --pink: #ff67d5;
+      --green: #4df2aa;
+      --amber: #ffd66b;
+      --red: #ff6d8f;
+      --radius: 28px;
+      --shadow: 0 30px 90px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 10% -10%, rgba(65, 215, 255, 0.22), transparent 34rem),
+        radial-gradient(circle at 85% 8%, rgba(155, 109, 255, 0.26), transparent 38rem),
+        radial-gradient(circle at 50% 40%, rgba(255, 103, 213, 0.08), transparent 42rem),
+        linear-gradient(135deg, #050714 0%, #081027 52%, #12091f 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -2;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.032) 1px, transparent 1px);
+      background-size: 62px 62px;
+      mask-image: radial-gradient(circle at 50% 20%, black, transparent 75%);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; }
+
+    .page {
+      width: min(1440px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 22px 0 70px;
+    }
+
+    .nav {
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(7, 12, 30, 0.72);
+      backdrop-filter: blur(20px) saturate(150%);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.25);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      box-shadow: 0 0 30px rgba(65, 215, 255, 0.35);
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .nav-links a {
+      padding: 9px 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 750;
+      transition: 180ms ease;
+    }
+
+    .nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.07); }
+
+    .glass {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04));
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.08);
+      backdrop-filter: blur(22px) saturate(150%);
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 24px;
+      min-height: 590px;
+      padding: clamp(26px, 5vw, 58px);
+      overflow: hidden;
+    }
+
+    .hero::after,
+    .section::after {
+      content: "";
+      position: absolute;
+      width: 360px;
+      height: 360px;
+      right: -150px;
+      top: -150px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(65,215,255,0.23), transparent 68%);
+      filter: blur(3px);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #cbeeff;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 0 8px rgba(77, 242, 170, 0.11), 0 0 26px rgba(77,242,170,0.8);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.74); opacity: 0.72; }
+    }
+
+    h1 {
+      margin: 18px 0 16px;
+      font-size: clamp(44px, 7vw, 96px);
+      line-height: 0.88;
+      letter-spacing: -0.085em;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(16px, 1.8vw, 21px);
+      line-height: 1.55;
+    }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid rgba(65,215,255,0.34);
+      border-radius: 999px;
+      padding: 12px 17px;
+      background: rgba(65,215,255,0.11);
+      font-weight: 850;
+      cursor: pointer;
+      transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+    .btn:hover { transform: translateY(-2px); background: rgba(65,215,255,0.18); box-shadow: 0 12px 36px rgba(65,215,255,0.16); }
+    .btn.secondary { border-color: rgba(155,109,255,0.36); background: rgba(155,109,255,0.11); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 38px;
+    }
+
+    .kpi-card, .mini-card, .roadmap-card, .bu-card, .metric-card, .step-card, .accordion-item {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(160,190,255,0.16);
+      background: rgba(255,255,255,0.055);
+      border-radius: 22px;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+
+    .kpi-card:hover, .mini-card:hover, .roadmap-card:hover, .bu-card:hover, .metric-card:hover, .step-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--line-hot);
+      background: rgba(255,255,255,0.09);
+      box-shadow: 0 18px 52px rgba(65,215,255,0.11);
+    }
+
+    .kpi-card { padding: 18px; min-height: 124px; }
+    .kpi-card::before, .metric-card::before {
+      content: "";
+      position: absolute;
+      inset: auto -35% -55% 20%;
+      height: 100px;
+      background: linear-gradient(90deg, transparent, rgba(65,215,255,0.24), rgba(155,109,255,0.21), transparent);
+      transform: rotate(-8deg);
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 950;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .value {
+      display: block;
+      margin-top: 8px;
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 950;
+      letter-spacing: -0.06em;
+    }
+
+    .sub { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    .hero-illustration {
+      position: relative;
+      min-height: 470px;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    .orbital-card {
+      position: absolute;
+      width: min(78%, 430px);
+      padding: 20px;
+      border-radius: 32px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(9, 16, 40, 0.78);
+      box-shadow: 0 26px 80px rgba(0,0,0,0.34);
+      backdrop-filter: blur(18px);
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .orbital-card.one { top: 36px; left: 8px; }
+    .orbital-card.two { right: 0; bottom: 42px; animation-delay: -2s; }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+
+    .radar {
+      width: min(92%, 520px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid rgba(65,215,255,0.22);
+      background:
+        radial-gradient(circle, rgba(65,215,255,0.16) 0 2px, transparent 3px),
+        repeating-radial-gradient(circle, rgba(65,215,255,0.17) 0 1px, transparent 1px 72px),
+        conic-gradient(from 0deg, rgba(65,215,255,0.2), rgba(155,109,255,0.06), rgba(255,103,213,0.14), rgba(65,215,255,0.2));
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 60px rgba(65,215,255,0.12), 0 0 70px rgba(155,109,255,0.16);
+    }
+
+    .engine-badge {
+      width: 170px;
+      height: 170px;
+      border-radius: 44px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(65,215,255,0.22), rgba(155,109,255,0.24));
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: 0 0 55px rgba(65,215,255,0.24);
+      font-weight: 950;
+      letter-spacing: -0.03em;
+    }
+
+    .section {
+      position: relative;
+      margin-top: 26px;
+      padding: clamp(22px, 4vw, 42px);
+      overflow: hidden;
+    }
+
+    .section-header {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 0.98;
+      letter-spacing: -0.065em;
+    }
+
+    .section-note { max-width: 660px; margin: 0; color: var(--muted); line-height: 1.55; }
+
+    .strategic-layout {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
+      gap: 20px;
+    }
+
+    .map-board {
+      min-height: 680px;
+      padding: 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(160,190,255,0.14);
+      background:
+        radial-gradient(circle at center, rgba(65,215,255,0.12), transparent 26rem),
+        rgba(255,255,255,0.035);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .engine-core {
+      grid-column: 2;
+      grid-row: 2;
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 190px;
+      border-radius: 34px;
+      background: linear-gradient(135deg, rgba(65,215,255,0.16), rgba(155,109,255,0.16));
+      border: 1px solid rgba(255,255,255,0.18);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .engine-core::before {
+      content: "";
+      position: absolute;
+      width: 230px;
+      height: 230px;
+      border-radius: 50%;
+      border: 1px dashed rgba(65,215,255,0.38);
+      animation: spin 24s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .engine-core strong { position: relative; z-index: 1; font-size: 24px; line-height: 1.05; letter-spacing: -0.04em; }
+    .engine-core span { position: relative; z-index: 1; display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+    .bu-card {
+      appearance: none;
+      border: 1px solid rgba(160,190,255,0.16);
+      color: var(--text);
+      cursor: pointer;
+      padding: 16px;
+      text-align: left;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bu-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, transparent), rgba(255,255,255,0.06));
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent), 0 24px 70px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    .bu-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .bu-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 19px;
+      display: grid;
+      place-items: center;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+      box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .bu-card h3 { margin: 14px 0 5px; font-size: 22px; letter-spacing: -0.045em; }
+    .bu-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.42; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+    }
+    .done { color: #baffdf; background: rgba(77,242,170,0.13); border-color: rgba(77,242,170,0.28); }
+    .progress { color: #ffe6a2; background: rgba(255,214,107,0.12); border-color: rgba(255,214,107,0.28); }
+    .missing { color: #ffc2d0; background: rgba(255,109,143,0.12); border-color: rgba(255,109,143,0.28); }
+    .audit { color: #deceff; background: rgba(155,109,255,0.13); border-color: rgba(155,109,255,0.30); }
+    .active-pill { color: #c9f4ff; background: rgba(65,215,255,0.13); border-color: rgba(65,215,255,0.30); }
+
+    .detail-panel { padding: 22px; align-self: start; position: sticky; top: 92px; }
+    .detail-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+    .detail-head h3 { margin: 6px 0 0; font-size: 38px; line-height: 0.95; letter-spacing: -0.065em; }
+    .vertical-label { color: var(--blue); font-size: 12px; font-weight: 950; letter-spacing: 0.12em; text-transform: uppercase; }
+
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }
+    .detail-kpi { padding: 13px; border-radius: 18px; background: rgba(255,255,255,0.055); border: 1px solid rgba(160,190,255,0.13); }
+    .detail-kpi strong { display: block; margin-top: 6px; font-size: 22px; letter-spacing: -0.04em; }
+
+    .info-block { margin-top: 11px; padding: 14px; border-radius: 18px; background: rgba(255,255,255,0.045); border: 1px solid rgba(160,190,255,0.13); }
+    .info-block h4 { margin: 0 0 8px; color: #dce8ff; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .clean { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .clean li { position: relative; padding-left: 16px; }
+    .clean li::before { content: ""; position: absolute; left: 0; top: 0.58em; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+
+    .pipeline-grid, .performance-grid, .dashboard-kpi-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .step-card { padding: 20px; min-height: 230px; }
+    .step-number { width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center; font-weight: 950; background: linear-gradient(135deg, var(--blue), var(--purple)); box-shadow: 0 0 30px rgba(65,215,255,0.22); }
+    .step-card h3, .metric-card h3, .mini-card h3 { margin: 16px 0 8px; font-size: 22px; letter-spacing: -0.045em; }
+
+    .section-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn {
+      border: 1px solid rgba(160,190,255,0.18);
+      border-radius: 999px;
+      padding: 9px 13px;
+      background: rgba(255,255,255,0.055);
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 850;
+      transition: 180ms ease;
+    }
+    .tab-btn:hover, .tab-btn.active { color: var(--text); border-color: var(--line-hot); background: rgba(65,215,255,0.12); }
+
+    .tab-panel { display: none; position: relative; z-index: 1; }
+    .tab-panel.active { display: block; animation: fadeUp 280ms ease both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .performance-grid { grid-template-columns: repeat(4, 1fr); }
+    .metric-card { padding: 18px; min-height: 142px; }
+    .chart-card { padding: 18px; border-radius: 24px; background: rgba(255,255,255,0.05); border: 1px solid rgba(160,190,255,0.14); }
+    .bars { display: grid; gap: 12px; margin-top: 12px; }
+    .bar-row { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+    .bar-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: inherit; width: var(--w); background: linear-gradient(90deg, var(--blue), var(--purple)); box-shadow: 0 0 18px rgba(65,215,255,0.25); transform-origin: left; animation: grow 900ms ease both; }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+    .tri-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    .mini-card { padding: 18px; }
+
+    .roadmap-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; position: relative; z-index: 1; }
+    .priority-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .roadmap-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .roadmap-card { padding: 18px; display: grid; gap: 12px; }
+    .roadmap-card.is-hidden { display: none; }
+    .roadmap-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+    .roadmap-card h3 { margin: 0; font-size: 20px; letter-spacing: -0.04em; }
+
+    .accordion-list { display: grid; gap: 10px; position: relative; z-index: 1; }
+    .accordion-item { padding: 0; }
+    .accordion-toggle { width: 100%; border: 0; background: transparent; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; text-align: left; font-weight: 900; }
+    .accordion-content { max-height: 0; overflow: hidden; transition: max-height 260ms ease; }
+    .accordion-content-inner { padding: 0 18px 18px; color: var(--muted); line-height: 1.55; }
+    .accordion-item.open .accordion-content { max-height: 320px; }
+
+    .visual-icon svg { width: 100%; height: 100%; display: block; }
+    .icon-stroke { stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-fill { fill: currentColor; opacity: 0.18; }
+
+    .footer-note { text-align: center; color: var(--muted); margin: 28px 0 0; font-size: 12px; }
+
+    @media (max-width: 1180px) {
+      .hero, .strategic-layout { grid-template-columns: 1fr; }
+      .detail-panel { position: relative; top: auto; }
+      .pipeline-grid, .performance-grid, .dashboard-kpi-grid, .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .roadmap-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 20px, 1440px); padding-top: 10px; }
+      .nav { position: relative; top: auto; border-radius: 24px; align-items: flex-start; flex-direction: column; }
+      .nav-links { justify-content: flex-start; }
+      .hero { min-height: auto; padding: 22px; }
+      .hero-illustration { min-height: 360px; }
+      .orbital-card { display: none; }
+      .kpi-grid, .pipeline-grid, .performance-grid, .dashboard-kpi-grid, .roadmap-grid, .two-col, .tri-col, .detail-grid { grid-template-columns: 1fr; }
+      .map-board { grid-template-columns: 1fr; grid-template-rows: auto; min-height: auto; }
+      .engine-core { grid-column: auto; grid-row: auto; min-height: 160px; order: -1; }
+      .section-header { align-items: flex-start; flex-direction: column; }
+      .bar-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="nav" aria-label="Navigation principale">
+      <a class="brand" href="#top" aria-label="Retour au haut de page">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <span>MLEFA Control Room</span>
+      </a>
+      <div class="nav-links">
+        <a href="#map">Carte stratégique</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#performance">Performance</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#dashboard-kpi">KPI</a>
+      </div>
+    </nav>
+
+    <header id="top" class="hero glass">
+      <div>
+        <span class="eyebrow"><span class="pulse-dot"></span> Growth & Acquisition Executive Dashboard</span>
+        <h1>MLEFA Growth Control Room</h1>
+        <p class="hero-copy">Pilotage premium de l’acquisition, de la conversion et de la performance par verticale. Objectif : transformer une génération de leads hétérogène en moteur centralisé, mesurable et scalable.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#map">Explorer les BU</a>
+          <a class="btn secondary" href="#roadmap">Voir la roadmap</a>
+        </div>
+        <div id="heroKpis" class="kpi-grid" aria-label="KPI de synthèse"></div>
+      </div>
+      <div class="hero-illustration" aria-hidden="true">
+        <div class="radar"><div class="engine-badge">Acquisition<br>Engine</div></div>
+        <div class="orbital-card one">
+          <span class="label">Pilotage central</span>
+          <strong class="value">Source → Lead → CA</strong>
+          <p class="sub">GA4 / GTM, formulaires, appels, CRM, Looker Studio.</p>
+        </div>
+        <div class="orbital-card two">
+          <span class="label">Standard commun</span>
+          <strong class="value">SEO • Ads • Email</strong>
+          <p class="sub">Landing pages, nurturing, retargeting, dashboards.</p>
+        </div>
+      </div>
+    </header>
+
+    <section id="map" class="section glass">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow"><span class="pulse-dot"></span> Strategic Map</span>
+          <h2>Carte interactive des BU</h2>
+        </div>
+        <p class="section-note">Cliquez une entité pour ouvrir son dossier exécutif : verticale, offre, cible, canaux actifs, maturité, priorité immédiate, KPI et prochaines actions.</p>
+      </div>
+      <div id="verticalTabs" class="section-tabs" role="tablist" aria-label="Filtres par verticale"></div>
+      <div class="strategic-layout">
+        <div id="strategicMap" class="map-board" aria-label="Carte stratégique des business units"></div>
+        <aside id="buDetail" class="detail-panel glass" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section id="pipeline" class="section glass">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow"><span class="pulse-dot"></span> Acquisition Architecture</span>
+          <h2>Pipeline d’acquisition</h2>
+        </div>
+        <p class="section-note">Un socle en quatre piliers pour passer d’initiatives isolées à un moteur industrialisé et pilotable sur toutes les verticales.</p>
+      </div>
+      <div id="pipelineGrid" class="pipeline-grid"></div>
+    </section>
+
+    <section id="performance" class="section glass">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow"><span class="pulse-dot"></span> Performance Rooms</span>
+          <h2>Focus performance</h2>
+        </div>
+        <p class="section-note">Trois salles d’analyse illustrées : activation Phosphoria, emailing santé et qualité des leads Eduform’action.</p>
+      </div>
+      <div class="section-tabs" role="tablist" aria-label="Onglets performance">
+        <button class="tab-btn active" data-tab="phosphoria" type="button">Phosphoria</button>
+        <button class="tab-btn" data-tab="emailing" type="button">Emailing santé</button>
+        <button class="tab-btn" data-tab="eduform" type="button">Eduform’action</button>
+      </div>
+      <div id="tab-phosphoria" class="tab-panel active"></div>
+      <div id="tab-emailing" class="tab-panel"></div>
+      <div id="tab-eduform" class="tab-panel"></div>
+    </section>
+
+    <section id="roadmap" class="section glass">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow"><span class="pulse-dot"></span> Priority System</span>
+          <h2>Roadmap priorisée</h2>
+        </div>
+        <p class="section-note">Filtrez les actions par priorité pour piloter l’impact lead, la faisabilité court terme et la qualité de mesure.</p>
+      </div>
+      <div class="roadmap-toolbar">
+        <div class="priority-tabs" aria-label="Filtres roadmap">
+          <button class="tab-btn active" data-priority="all" type="button">Tout</button>
+          <button class="tab-btn" data-priority="P1" type="button">P1</button>
+          <button class="tab-btn" data-priority="P2" type="button">P2</button>
+          <button class="tab-btn" data-priority="P3" type="button">P3</button>
+        </div>
+        <span class="sub">Chaque carte expose action, entités, objectif et KPI.</span>
+      </div>
+      <div id="roadmapGrid" class="roadmap-grid"></div>
+    </section>
+
+    <section id="dashboard-kpi" class="section glass">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow"><span class="pulse-dot"></span> Central Dashboard</span>
+          <h2>KPI communs à intégrer</h2>
+        </div>
+        <p class="section-note">Séparer volume, qualité, coût, conversion et revenu évite que le CPL brut devienne une fausse boussole.</p>
+      </div>
+      <div id="dashboardKpiGrid" class="dashboard-kpi-grid"></div>
+      <div class="accordion-list" id="accordionList" style="margin-top:16px;"></div>
+    </section>
+
+    <p class="footer-note">Document de synthèse interne | MLEFA Growth & Acquisition | Version de travail structurée pour présentation exécutive.</p>
+  </main>
+
+  <script>
+    /*
+      MLEFA Growth Control Room — standalone 2D illustrated dashboard.
+      Business data is intentionally centralized below for easy editing.
+      Update BU_DATA for entities and ROADMAP_DATA for priorities.
+    */
+    const GLOBAL_DATA = {
+      heroKpis: [
+        { label: "Objectif mensuel", value: "400", suffix: " leads", sub: "100 leads qualifiés / mois / verticale" },
+        { label: "Verticales prioritaires", value: "4", suffix: "+", sub: "Santé, sécurité, management, habitat, tech" },
+        { label: "Socle stratégique", value: "4", suffix: " piliers", sub: "Fondation, acquisition, conversion, pilotage" },
+        { label: "Approche", value: "Centralisée", suffix: "", sub: "Brevo, RMR, tracking, Looker Studio" }
+      ],
+      pipeline: [
+        { title: "Fondation", text: "Positionnement, offre, site, tracking, CRM, formulaires, branding.", icon: "foundation" },
+        { title: "Acquisition", text: "SEO, GEO, Google Ads, emailing, social, webinars, media distribution.", icon: "acquisition" },
+        { title: "Conversion", text: "Landing pages, CRO, qualification lead, retargeting, nurturing.", icon: "conversion" },
+        { title: "Pilotage", text: "Looker Studio, dashboards, KPI, gouvernance, analytics.", icon: "pilotage" }
+      ],
+      dashboardKpis: [
+        { title: "Acquisition", items: ["Impressions", "Clics", "CTR", "CPC / CPM", "Source / medium / campagne"], icon: "acquisition" },
+        { title: "Conversion", items: ["Formulaires soumis", "Appels entrants", "Demandes rappel", "Taux conversion LP", "Abandons formulaire"], icon: "conversion" },
+        { title: "Qualité business", items: ["Leads qualifiés", "Inscriptions validées", "CA généré", "CPL qualifié", "Coût par inscription"], icon: "quality" }
+      ],
+      accordions: [
+        { title: "Chantiers en cours", text: "Centralisation des emailings sous un seul compte Brevo, sites web et tracking propres par entité, connexion RMR pour contenus SEO / GEO / FAQ, landing pages par offre prioritaire et centralisation data dans Looker Studio." },
+        { title: "Chantiers à lancer", text: "Google Ads pour les entités sans acquisition paid après LP + tracking, process automatique d’emailing, scraping et enrichissement, webinars par verticale, retargeting et dashboard source > lead > qualification > inscription > CA." },
+        { title: "Standard de pilotage", text: "Toutes les verticales doivent remonter leads qualifiés, inscriptions, coût par lead qualifié, source réelle, taux de conversion LP, revenu généré et coût par inscription." }
+      ]
+    };
+
+    const BU_DATA = [
+      {
+        id: "phosphoria", name: "Phosphoria", vertical: "Santé", icon: "hospital", color: "#41d7ff", maturity: "4/4", status: "Google Ads + Emailing actifs", statusType: "done",
+        offer: "Conseil & formation santé : management, performance, droit, soins.",
+        target: "CH, CHU, établissements privés, EHPAD, crèches, collectivités.",
+        acquisition: ["Google Ads actif", "Emailing actif", "Trafic : 61 % organic, 22 % direct, reste emailing / paid / cross-network"],
+        priority: "Fiabiliser tracking jusqu’à inscription validée + LP par intention forte.",
+        kpis: [{ label: "Dépense Ads avril 2026", value: "833,74 €" }, { label: "Conversions Ads", value: "35" }, { label: "CPL moyen", value: "23,82 €" }, { label: "Inscriptions validées", value: "19" }],
+        actions: ["Relier source, formulaire, CRM Dendreo et inscription validée.", "Déployer LP par intention forte.", "Contrôler la qualité PMax via inscriptions."],
+        signals: ["Paid : 31 conversions formulaire.", "Emailing : 33 conversions formulaire.", "Newsletter : 7 inscriptions ; demande rappel : 7 ; appels entrants : 6.", "Search performe mieux sur intentions précises : codage médical, RAAC, conduite de projet.", "PMax apporte 26,5 conversions à 23,02 €, qualité réelle à contrôler.", "Brevo affiche 0 conversion alors que les formulaires existent côté site."],
+        campaigns: ["PMax | Formations | Leads : 29 214 impressions, 9 724 interactions, 609,91 €, 26,5 conversions.", "Gen-performance-hôpital : 507 impressions, 81 clics, 76,40 €, 5,5 conversions, meilleur signal Search.", "Gen-Management-Orga-hospitalière : 1 154 impressions, 78 clics, 102,55 €, 1 conversion, à restructurer.", "Gen-organisation-soins : 334 impressions, 34 clics, 44,89 €, 2 conversions, à renforcer sur RAAC."]
+      },
+      {
+        id: "forsim", name: "Forsim", vertical: "Santé", icon: "emergency", color: "#4df2aa", maturity: "4/5", status: "Emailing actif", statusType: "done",
+        offer: "Conseil & formation santé spécialisé urgences médicales.", target: "Professionnels de santé, EHPAD, AAD, collectivités.", acquisition: ["Emailing actif", "Campagnes avril : EHPAD, AAD, mairies, PHTLS ambulanciers"], priority: "Créer LP par segment + relances post-clic + attribution source à inscription.",
+        kpis: [{ label: "Résultat réel", value: "2 signés" }, { label: "Régions", value: "Bretagne + PDL" }, { label: "Maturité", value: "4/5" }, { label: "LP segment", value: "À créer" }], actions: ["Créer LP par segment.", "Nurturing post-clic.", "Mesurer source vers inscription."], signals: ["Meilleurs signaux : AAD 56/29, AAD 35/22, Mairies PDLL.", "Les bases activées montrent des signaux exploitables.", "Conversions à suivre hors Brevo avec UTMs et rapprochement CRM."], campaigns: ["EHPAD", "AAD", "Mairies", "PHTLS ambulanciers"]
+      },
+      {
+        id: "sofis", name: "SOFIS", vertical: "Management & sécurité au travail", icon: "shield", color: "#ffd66b", maturity: "2/5", status: "Emailing en migration", statusType: "progress",
+        offer: "Formations réglementaires obligatoires, SST, EPI, prévention.", target: "Entreprises multi-sectorielles + OF / formateurs indépendants.", acquisition: ["Emailing en migration", "Fondation en cours", "Ads absent"], priority: "Finaliser Brevo + tracking + LP offre prioritaire.",
+        kpis: [{ label: "Maturité", value: "2/5" }, { label: "Fondation", value: "En cours" }, { label: "Ads", value: "Absent" }, { label: "Brevo", value: "À finaliser" }], actions: ["Finaliser Brevo.", "Brancher GA4 / GTM / formulaires.", "Créer LP offre prioritaire avant Ads."], signals: ["Besoin de standardiser le socle avant activation paid.", "Potentiel important sur offres réglementaires intentionnistes."], campaigns: ["Aucune campagne paid à lancer avant LP + tracking propre."]
+      },
+      {
+        id: "projexia", name: "Projexia", vertical: "Management", icon: "people", color: "#9b6dff", maturity: "1/5", status: "Emailing actif", statusType: "done",
+        offer: "Management, conseil organisation, capital humain.", target: "Entreprises de plus de 50 salariés.", acquisition: ["Emailing actif", "Site en cours", "Dépendance appels d’offres"], priority: "Réduire dépendance appels d’offres via LP, SEO, Ads et nurturing.",
+        kpis: [{ label: "Maturité", value: "1/5" }, { label: "Cible", value: ">50 salariés" }, { label: "Emailing", value: "Actif" }, { label: "Site", value: "En cours" }], actions: ["Structurer LP offres.", "Construire SEO + Ads intention.", "Mettre en place nurturing B2B."], signals: ["Positionnement management / organisation à traduire en offres captables.", "La dépendance aux appels d’offres limite la scalabilité acquisition."], campaigns: ["Scénarios emailing à centraliser dans Brevo."]
+      },
+      {
+        id: "emha", name: "EMHA", vertical: "Habitat & rénovation énergétique", icon: "housing", color: "#ff67d5", maturity: "3/5", status: "Ads via prestataire", statusType: "progress",
+        offer: "Titres certifiants + formations continues habitat / rénovation.", target: "B2C reconversion + pros bâtiment, GSB, bailleurs sociaux.", acquisition: ["Ads via prestataire", "RMR en discussion", "Besoin d’accès tracking"], priority: "Obtenir fichier KPI live + cadrer API RMR + accès tracking.",
+        kpis: [{ label: "Maturité", value: "3/5" }, { label: "Ads", value: "Externe" }, { label: "RMR", value: "Discussion" }, { label: "Tracking", value: "À ouvrir" }], actions: ["Obtenir fichier KPI live.", "Cadrer API RMR.", "Récupérer accès tracking et attribution."], signals: ["Potentiel contenu SEO / GEO élevé sur rénovation énergétique.", "Besoin de visibilité live sur performance prestataire."], campaigns: ["Campagnes prestataire à auditer via fichier KPI live."]
+      },
+      {
+        id: "innov8learn", name: "Innov8Learn", vertical: "Digital & Tech", icon: "tech", color: "#7df9ff", maturity: "1/5", status: "Site presque prêt", statusType: "progress",
+        offer: "IA, cybersécurité, crypto.", target: "Entreprises, focus 50 à 500 salariés.", acquisition: ["Site quasi fini", "Ads absent", "LP IA / cyber à créer"], priority: "Pointer NDD + mentions légales + tracking + LP IA / cyber.",
+        kpis: [{ label: "Maturité", value: "1/5" }, { label: "Focus cible", value: "50–500" }, { label: "Site", value: "Quasi fini" }, { label: "Ads", value: "Absent" }], actions: ["Pointer le nom de domaine.", "Finaliser mentions légales.", "Créer LP IA et cybersécurité.", "Installer tracking."], signals: ["Verticale émergente avec forte intensité concurrentielle.", "Le socle légal, tracking et LP doit précéder l’acquisition."], campaigns: ["Ads à lancer seulement après LP + tracking propre."]
+      },
+      {
+        id: "eduformaction", name: "Eduform’action", vertical: "Espaces à louer", icon: "meeting", color: "#ff9f5a", maturity: "Partiel", status: "Search actif", statusType: "done",
+        offer: "Location salles de réunion et formation en IDF.", target: "B2B, équipes, journée, réunion ou formation professionnelle.", acquisition: ["Search actif", "Qualité lead à corriger", "Exclusions coworking à maintenir"], priority: "Corriger qualité lead : exclure individuel / coworking + renforcer qualification LP.",
+        kpis: [{ label: "Impressions", value: "1 588" }, { label: "Clics", value: "151" }, { label: "Dépense", value: "386,70 €" }, { label: "Conversions pending", value: "9" }], actions: ["Exclure coworking, co working, workspace, work space, open space, coworking space.", "Qualifier formulaire : entreprise, participants, durée, date, besoin, budget, type d’événement.", "Clarifier positionnement B2B, équipe, journée, salle équipée, formation, réunion professionnelle, IDF."], signals: ["CTR Search IDF : 9,51 % ; CPC moyen : 2,56 € ; CPA brut : 42,97 €.", "Environ 80 % des leads sont hors sujet.", "AG2 Salle formation : CTR 26,59 %, intention plus qualifiée à exploiter.", "AG1 Salle réunion : volume majoritaire mais risque individuel / coworking."], campaigns: ["AG1 | Salle réunion : 80 clics, 1 321 impressions, 194,74 €, 5 conversions.", "AG2 | Salle formation : 71 clics, 267 impressions, 191,96 €, 4 conversions."]
+      }
+    ];
+
+    const ROADMAP_DATA = [
+      { priority: "P1", action: "Uniformiser tracking GA4 / GTM / formulaires / appels / CRM", entities: "Toutes", objective: "Fiabiliser la lecture source vers lead réel.", kpi: "Leads qualifiés, inscriptions, coût par lead qualifié, source réelle." },
+      { priority: "P1", action: "Centraliser Brevo et créer les scénarios de relance", entities: "SOFIS, Phosphoria, Forsim, Projexia", objective: "Industrialiser l’emailing et le nurturing.", kpi: "Open rate, click rate, reply rate, formulaire, inscription, désabonnement." },
+      { priority: "P1", action: "Créer les landing pages prioritaires par offre", entities: "SOFIS, Forsim, Projexia, EMHA, Innov8Learn", objective: "Convertir les campagnes et segments email sans dilution.", kpi: "Taux conversion LP, qualité lead, taux formulaire complet." },
+      { priority: "P2", action: "Brancher RMR pour SEO, GEO, FAQ et schema", entities: "Toutes, priorité EMHA et Phosphoria", objective: "Créer un actif contenu scalable et visible IA / search.", kpi: "Pages publiées, impressions SEO, clics, citations IA, leads organiques." },
+      { priority: "P2", action: "Lancer Ads après LP + tracking propre", entities: "SOFIS, Projexia, Forsim, Innov8Learn", objective: "Capturer la demande intentionniste.", kpi: "CPL brut, CPL qualifié, conversion rate, coût inscription." },
+      { priority: "P3", action: "Structurer webinars et lead magnets", entities: "Toutes", objective: "Générer du lead plus qualifié et renforcer l’autorité.", kpi: "Inscrits, participants, replay views, MQL, SQL, ventes." }
+    ];
+
+    const ICONS = {
+      hospital: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M12 54V17l20-8 20 8v37z"/><path class="icon-stroke" d="M12 54V17l20-8 20 8v37M8 54h48M32 22v20M22 32h20M20 54V42h8v12M36 54V42h8v12"/></svg>',
+      emergency: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M12 24h40l5 12-5 12H12L7 36z"/><path class="icon-stroke" d="M12 24h40l5 12-5 12H12L7 36zM32 18v36M22 36h20M20 18l5-6h14l5 6"/></svg>',
+      shield: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M32 7l21 8v15c0 14-8 23-21 28C19 53 11 44 11 30V15z"/><path class="icon-stroke" d="M32 7l21 8v15c0 14-8 23-21 28C19 53 11 44 11 30V15zM23 32l6 6 13-14"/></svg>',
+      people: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M18 50c2-9 8-14 14-14s12 5 14 14z"/><path class="icon-stroke" d="M18 50c2-9 8-14 14-14s12 5 14 14M32 32a9 9 0 100-18 9 9 0 000 18M13 43c1-6 5-10 10-11M41 32c5 1 9 5 10 11M14 26a6 6 0 1110-4M40 22a6 6 0 1110 4"/></svg>',
+      housing: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M10 31l22-18 22 18v23H10z"/><path class="icon-stroke" d="M10 31l22-18 22 18M16 28v26h32V28M26 54V40h12v14M44 17v9M22 35h6M36 35h6M49 42l6 6M55 42l-6 6"/></svg>',
+      tech: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M18 14h28v36H18z"/><path class="icon-stroke" d="M18 14h28v36H18zM25 8v8M32 8v8M39 8v8M25 48v8M32 48v8M39 48v8M12 23h8M12 32h8M12 41h8M44 23h8M44 32h8M44 41h8M27 32l4 4 8-10"/></svg>',
+      meeting: '<svg viewBox="0 0 64 64"><path class="icon-fill" d="M10 14h44v30H10z"/><path class="icon-stroke" d="M10 14h44v30H10zM18 54l8-10M46 54l-8-10M22 24h20M22 32h14M15 50h34M18 14V9h28v5"/></svg>',
+      foundation: '<svg viewBox="0 0 64 64"><path class="icon-stroke" d="M10 50h44M14 42h36M18 34h28M22 26h20M32 10v16M24 18h16"/></svg>',
+      acquisition: '<svg viewBox="0 0 64 64"><path class="icon-stroke" d="M12 48c12-28 28-28 40 0M18 44l9-9M46 44l-9-9M32 12v18M24 20l8-8 8 8"/></svg>',
+      conversion: '<svg viewBox="0 0 64 64"><path class="icon-stroke" d="M12 18h40v28H12zM20 54h24M32 46v8M22 28l8 8 14-16"/></svg>',
+      pilotage: '<svg viewBox="0 0 64 64"><path class="icon-stroke" d="M12 46V18M12 46h40M20 40V29M32 40V22M44 40V14M18 18h6M30 14h6M42 10h6"/></svg>',
+      quality: '<svg viewBox="0 0 64 64"><path class="icon-stroke" d="M32 8l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 25l16-2zM26 32l4 4 9-10"/></svg>'
+    };
+
+    let selectedBuId = BU_DATA[0].id;
+    let selectedVertical = "all";
+
+    function icon(name) { return ICONS[name] || ICONS.quality; }
+    function statusClass(type) { return type === "done" ? "done" : type === "progress" ? "progress" : type === "missing" ? "missing" : "audit"; }
+
+    function renderHeroKpis() {
+      document.getElementById("heroKpis").innerHTML = GLOBAL_DATA.heroKpis.map((kpi, index) => `
+        <article class="kpi-card">
+          <span class="label">${kpi.label}</span>
+          <strong class="value"><span class="counter" data-value="${kpi.value}" data-index="${index}">${kpi.value}</span>${kpi.suffix}</strong>
+          <p class="sub">${kpi.sub}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderVerticalTabs() {
+      const verticals = ["all", ...new Set(BU_DATA.map(bu => bu.vertical))];
+      document.getElementById("verticalTabs").innerHTML = verticals.map(vertical => `
+        <button class="tab-btn ${vertical === selectedVertical ? "active" : ""}" data-vertical="${vertical}" type="button">${vertical === "all" ? "Toutes les verticales" : vertical}</button>
+      `).join("");
+      document.querySelectorAll("[data-vertical]").forEach(button => {
+        button.addEventListener("click", () => {
+          selectedVertical = button.dataset.vertical;
+          const visible = selectedVertical === "all" ? BU_DATA : BU_DATA.filter(bu => bu.vertical === selectedVertical);
+          if (!visible.some(bu => bu.id === selectedBuId)) selectedBuId = visible[0].id;
+          renderVerticalTabs();
+          renderStrategicMap();
+          renderBuDetail();
+        });
+      });
+    }
+
+    function renderStrategicMap() {
+      const map = document.getElementById("strategicMap");
+      const visibleBus = selectedVertical === "all" ? BU_DATA : BU_DATA.filter(bu => bu.vertical === selectedVertical);
+      const cards = visibleBus.map((bu, index) => `
+        <button class="bu-card ${bu.id === selectedBuId ? "active" : ""}" style="--accent:${bu.color}; ${selectedVertical === "all" && index === 3 ? "grid-column:1;grid-row:2;" : ""}" data-bu="${bu.id}" type="button">
+          <span class="bu-top"><span class="bu-icon visual-icon" style="color:${bu.color}">${icon(bu.icon)}</span><span class="pill ${statusClass(bu.statusType)}">${bu.maturity}</span></span>
+          <span><h3>${bu.name}</h3><p>${bu.vertical}</p></span>
+          <span class="sub">${bu.priority}</span>
+        </button>
+      `);
+      cards.splice(Math.min(4, cards.length), 0, '<div class="engine-core"><div><strong>Moteur acquisition centralisé</strong><span>SEO • Ads • Email • CRO • CRM • KPI</span></div></div>');
+      map.innerHTML = cards.join("");
+      map.querySelectorAll(".bu-card").forEach(card => card.addEventListener("click", () => selectBu(card.dataset.bu)));
+    }
+
+    function renderBuDetail() {
+      const bu = BU_DATA.find(item => item.id === selectedBuId) || BU_DATA[0];
+      document.getElementById("buDetail").innerHTML = `
+        <div class="detail-head">
+          <div><span class="vertical-label">${bu.vertical}</span><h3>${bu.name}</h3></div>
+          <span class="bu-icon visual-icon" style="color:${bu.color}; --accent:${bu.color}">${icon(bu.icon)}</span>
+        </div>
+        <span class="pill ${statusClass(bu.statusType)}">${bu.status}</span>
+        <div class="detail-grid">${bu.kpis.map(kpi => `<div class="detail-kpi"><span class="label">${kpi.label}</span><strong>${kpi.value}</strong></div>`).join("")}</div>
+        <div class="info-block"><h4>Offre principale</h4><p class="sub">${bu.offer}</p></div>
+        <div class="info-block"><h4>Cible</h4><p class="sub">${bu.target}</p></div>
+        <div class="info-block"><h4>Acquisition active</h4><ul class="clean">${bu.acquisition.map(item => `<li>${item}</li>`).join("")}</ul></div>
+        <div class="info-block"><h4>Priorité immédiate</h4><p class="sub">${bu.priority}</p></div>
+        <div class="info-block"><h4>Actions next</h4><ul class="clean">${bu.actions.map(item => `<li>${item}</li>`).join("")}</ul></div>
+      `;
+    }
+
+    function selectBu(id) {
+      selectedBuId = id;
+      renderStrategicMap();
+      renderBuDetail();
+    }
+
+    function renderPipeline() {
+      document.getElementById("pipelineGrid").innerHTML = GLOBAL_DATA.pipeline.map((step, index) => `
+        <article class="step-card">
+          <div class="step-number">${index + 1}</div>
+          <div class="bu-icon visual-icon" style="color:${index % 2 ? 'var(--purple)' : 'var(--blue)'}; margin-top:18px;">${icon(step.icon)}</div>
+          <h3>${step.title}</h3>
+          <p class="sub">${step.text}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderPerformance() {
+      const phosphoria = BU_DATA.find(bu => bu.id === "phosphoria");
+      const forsim = BU_DATA.find(bu => bu.id === "forsim");
+      const eduform = BU_DATA.find(bu => bu.id === "eduformaction");
+      document.getElementById("tab-phosphoria").innerHTML = `
+        <div class="performance-grid">${phosphoria.kpis.map(kpi => `<article class="metric-card"><span class="label">${kpi.label}</span><strong class="value">${kpi.value}</strong><p class="sub">Focus acquisition avril 2026</p></article>`).join("")}</div>
+        <div class="two-col">
+          <article class="chart-card"><h3>Campagnes Google Ads</h3><div class="bars">${[
+            ["PMax", "88%", "26,5 conv."], ["Performance hôpital", "52%", "5,5 conv."], ["Organisation soins", "35%", "2 conv."], ["Management orga", "18%", "1 conv."]
+          ].map(row => `<div class="bar-row"><span>${row[0]}</span><span class="bar-track"><span class="bar-fill" style="--w:${row[1]}"></span></span><b>${row[2]}</b></div>`).join("")}</div></article>
+          <article class="chart-card"><h3>Lecture performance</h3><ul class="clean">${phosphoria.signals.map(item => `<li>${item}</li>`).join("")}</ul></article>
+        </div>`;
+      document.getElementById("tab-emailing").innerHTML = `
+        <div class="two-col">
+          <article class="mini-card"><span class="pill done">Phosphoria actif</span><h3>Segments santé</h3><ul class="clean"><li>Campagnes mai : cadres santé, médecins, assistant social, AMA, psychiatrie, chef de service, paramédicaux.</li><li>Meilleurs signaux clics : Chef Pôle Service 85,96 %, Psychiatrie 75,10 %, Cadre Santé 62,11 %.</li><li>Point de vigilance : taux de clics très élevés à vérifier techniquement.</li><li>Objectif : automatiser relance par segment et mesurer source vers inscription.</li></ul></article>
+          <article class="mini-card"><span class="pill done">Forsim actif</span><h3>Urgences médicales</h3><ul class="clean"><li>Campagnes avril : EHPAD, AAD, mairies, PHTLS ambulanciers.</li><li>Résultat réel : 2 signés validés, 1 Bretagne et 1 Pays de la Loire.</li><li>${forsim.signals[0]}</li><li>Objectif : créer LP par segment et nurturing post-clic.</li></ul></article>
+        </div>
+        <article class="chart-card" style="margin-top:14px;"><h3>Signaux clics emailing</h3><div class="bars"><div class="bar-row"><span>Chef Pôle Service</span><span class="bar-track"><span class="bar-fill" style="--w:86%"></span></span><b>85,96%</b></div><div class="bar-row"><span>Psychiatrie</span><span class="bar-track"><span class="bar-fill" style="--w:75%"></span></span><b>75,10%</b></div><div class="bar-row"><span>Cadre Santé</span><span class="bar-track"><span class="bar-fill" style="--w:62%"></span></span><b>62,11%</b></div></div></article>`;
+      document.getElementById("tab-eduform").innerHTML = `
+        <div class="performance-grid">${eduform.kpis.map(kpi => `<article class="metric-card"><span class="label">${kpi.label}</span><strong class="value">${kpi.value}</strong><p class="sub">Search IDF • CPA brut 42,97 €</p></article>`).join("")}</div>
+        <div class="tri-col"><article class="mini-card"><h3>Exclusions à maintenir</h3><p class="sub">coworking, co working, workspace, work space, open space, coworking space.</p></article><article class="mini-card"><h3>Qualification formulaire</h3><p class="sub">Entreprise, nombre de participants, durée, date, besoin, budget, type d’événement.</p></article><article class="mini-card"><h3>Positionnement</h3><p class="sub">B2B, équipe, journée, salle équipée, formation, réunion professionnelle, IDF.</p></article></div>
+        <article class="chart-card" style="margin-top:14px;"><h3>Ad groups</h3><div class="bars"><div class="bar-row"><span>AG1 Salle réunion</span><span class="bar-track"><span class="bar-fill" style="--w:66%"></span></span><b>5 conv.</b></div><div class="bar-row"><span>AG2 Salle formation</span><span class="bar-track"><span class="bar-fill" style="--w:82%"></span></span><b>4 conv.</b></div></div><p class="sub">Le problème est qualitatif : environ 80 % des leads sont hors sujet.</p></article>`;
+    }
+
+    function renderRoadmap(filter = "all") {
+      document.getElementById("roadmapGrid").innerHTML = ROADMAP_DATA.map(item => `
+        <article class="roadmap-card ${filter !== "all" && filter !== item.priority ? "is-hidden" : ""}" data-priority="${item.priority}">
+          <div class="roadmap-meta"><span class="pill ${item.priority === 'P1' ? 'active-pill' : item.priority === 'P2' ? 'progress' : 'audit'}">${item.priority}</span><span class="pill">${item.entities}</span></div>
+          <h3>${item.action}</h3>
+          <p class="sub"><b>Objectif :</b> ${item.objective}</p>
+          <p class="sub"><b>KPI :</b> ${item.kpi}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderDashboardKpis() {
+      document.getElementById("dashboardKpiGrid").innerHTML = GLOBAL_DATA.dashboardKpis.map(group => `
+        <article class="mini-card">
+          <span class="bu-icon visual-icon" style="color:var(--blue)">${icon(group.icon)}</span>
+          <h3>${group.title}</h3>
+          <ul class="clean">${group.items.map(item => `<li>${item}</li>`).join("")}</ul>
+        </article>
+      `).join("");
+      document.getElementById("accordionList").innerHTML = GLOBAL_DATA.accordions.map((item, index) => `
+        <article class="accordion-item ${index === 0 ? 'open' : ''}">
+          <button class="accordion-toggle" type="button"><span>${item.title}</span><span>＋</span></button>
+          <div class="accordion-content"><div class="accordion-content-inner">${item.text}</div></div>
+        </article>
+      `).join("");
+    }
+
+    function bindInteractions() {
+      document.querySelectorAll("[data-tab]").forEach(button => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-tab]").forEach(btn => btn.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.remove("active"));
+          button.classList.add("active");
+          document.getElementById(`tab-${button.dataset.tab}`).classList.add("active");
+        });
+      });
+      document.querySelectorAll("[data-priority]").forEach(button => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll("[data-priority]").forEach(btn => btn.classList.remove("active"));
+          button.classList.add("active");
+          renderRoadmap(button.dataset.priority);
+        });
+      });
+      document.getElementById("accordionList").addEventListener("click", event => {
+        const toggle = event.target.closest(".accordion-toggle");
+        if (!toggle) return;
+        toggle.closest(".accordion-item").classList.toggle("open");
+      });
+    }
+
+    function animateCounters() {
+      document.querySelectorAll(".counter").forEach(counter => {
+        const raw = counter.dataset.value;
+        const target = Number(raw);
+        if (Number.isNaN(target)) return;
+        let start;
+        const duration = 900 + Number(counter.dataset.index) * 160;
+        function step(timestamp) {
+          start ||= timestamp;
+          const progress = Math.min((timestamp - start) / duration, 1);
+          counter.textContent = Math.round(target * (1 - Math.pow(1 - progress, 3)));
+          if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    renderHeroKpis();
+    renderVerticalTabs();
+    renderStrategicMap();
+    renderBuDetail();
+    renderPipeline();
+    renderPerformance();
+    renderRoadmap();
+    renderDashboardKpis();
+    bindInteractions();
+    animateCounters();
+  </script>
+</body>
+</html>
